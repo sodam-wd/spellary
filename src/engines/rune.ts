@@ -212,19 +212,45 @@ const r = (i: number) => ((i % RING) + RING) % RING as NodeIndex;
 const C = CENTER as NodeIndex;
 const rune = (...strokes: number[][]): RuneGlyph => ({ kind: 'rune', strokes: strokes as Stroke[] });
 const arc = (start: number, len: number): number[] => Array.from({ length: len + 1 }, (_, k) => r(start + k));
+const ringNodes = (...ns: number[]) => new Set(ns.map(r));
 
-/** Moonlight: curved arcs along the ring and crescents (ring-adjacent segments render as arcs). */
+/** Every generated rune has at least this many visible segments (arcs included). */
+export const MIN_GENERATED_SEGMENTS = 3;
+/** Preferred minimum visual distance (segment/dot set difference) between generated runes. */
+export const PREFERRED_DISTANCE = 2;
+
+/**
+ * Moonlight: crescents and waves built from ring arcs
+ * (ring-adjacent segments render as arcs).
+ */
 function moonlightCandidates(): RuneGlyph[] {
   const out: RuneGlyph[] = [];
-  for (let len = 1; len <= 6; len++) for (let i = 0; i < RING; i++) out.push(rune(arc(i, len)));
-  for (let len = 2; len <= 6; len++)
-    for (let i = 0; i < RING; i++) out.push(rune(arc(i, len), [r(i), C, r(i + len)]));
-  for (let len = 2; len <= 5; len++) for (let i = 0; i < RING; i++) out.push(rune([...arc(i, len), r(i)]));
-  for (let len = 1; len <= 6; len++) for (let i = 0; i < RING; i++) out.push(rune(arc(i, len), [C]));
+  for (let i = 0; i < RING; i++) {
+    // crescent: outer arc + inner bend through the centre
+    for (let len = 2; len <= 5; len++) {
+      out.push(rune(arc(i, len), [r(i), C, r(i + len)]));
+      // crescent + a star dot outside the arc
+      for (let d = len + 1; d < RING; d++) out.push(rune(arc(i, len), [r(i), C, r(i + len)], [r(i + d)]));
+    }
+    // waves: two separated arcs
+    for (let a = 1; a <= 3; a++)
+      for (let gap = 1; gap <= 3; gap++)
+        for (let b = 1; b <= 3; b++) {
+          if (a + b < MIN_GENERATED_SEGMENTS || a + gap + b + 1 > RING) continue;
+          out.push(rune(arc(i, a), arc(i + a + gap, b)));
+        }
+    // moon with a ray: arc + a spoke from one of its nodes
+    for (let len = 2; len <= 5; len++)
+      for (let k = 0; k <= len; k++) out.push(rune(arc(i, len), [r(i + k), C]));
+    // half moon: arc closed by a chord, plus centre dot
+    for (let len = 2; len <= 3; len++) out.push(rune([...arc(i, len), r(i)], [C]));
+    // double crescent: two arcs facing each other
+    for (let len = 2; len <= 3; len++) out.push(rune(arc(i, len), arc(i + 4, len), [C]));
+  }
   return out;
 }
 
-/** Starlight: angular constellations built from chords (jumps of 2 or 3). */
+/** Starlight: angular constellations made of chords (jumps of 2 or 3), often split strokes. */
 function starlightCandidates(): RuneGlyph[] {
   const out: RuneGlyph[] = [];
   const steps = [2, 3, -2, -3];
@@ -234,13 +260,23 @@ function starlightCandidates(): RuneGlyph[] {
         const b = r(a + s1);
         const c = r(b + s2);
         if (c === a) continue;
-        out.push(rune([a, b, c]));
-        out.push(rune([a, b, c], [C]));
         for (const s3 of steps) {
           const d = r(c + s3);
           if (d === a || d === b) continue;
-          out.push(rune([a, b, c, d]));
+          out.push(rune([a, b, c, d])); // 3-chord zigzag
+          out.push(rune([a, b, c], [c, d], [C])); // constellation with a centre star
         }
+        // chord pair + a detached chord
+        for (let e = 0; e < RING; e++)
+          for (const s of [2, 3]) {
+            const f = r(e + s);
+            const used = ringNodes(a, b, c);
+            if (used.has(r(e)) || used.has(f)) continue;
+            out.push(rune([a, b, c], [r(e), f]));
+          }
+        // closed triangle (when it closes with a chord)
+        const back = (a - c + RING) % RING;
+        if (back === 2 || back === 3 || back === 5 || back === 6) out.push(rune([a, b, c, a]));
       }
   return out;
 }
@@ -249,16 +285,22 @@ function starlightCandidates(): RuneGlyph[] {
 function forestCandidates(): RuneGlyph[] {
   const out: RuneGlyph[] = [];
   for (let i = 0; i < RING; i++) {
-    out.push(rune([C, r(i), r(i + 1)]));
-    out.push(rune([C, r(i), r(i - 1)]));
-    out.push(rune([C, r(i), r(i + 1), C]));
-    out.push(rune([C, r(i), r(i + 1)], [r(i), r(i - 1)]));
+    out.push(rune([C, r(i), r(i + 1)], [r(i), r(i - 1)])); // sprout: stem with two leaves
+    out.push(rune([C, r(i), r(i + 1), C])); // closed leaf
+    for (let k = 2; k < RING - 1; k++) {
+      out.push(rune([C, r(i), r(i + 1), C], [C, r(i + k)])); // leaf + branch
+      out.push(rune([C, r(i), r(i + 1)], [C, r(i + k)])); // twig + branch
+      out.push(rune([C, r(i), r(i + 1)], [C, r(i + k), r(i + k + 1)])); // two twigs
+      out.push(rune([C, r(i), r(i - 1)], [C, r(i + k), r(i + k + 1)])); // mirrored twigs
+    }
+    for (let k = 2; k <= 4; k++) out.push(rune([C, r(i), r(i + 1), C], [C, r(i + k), r(i + k + 1), C])); // blossom
   }
   for (let i = 0; i < RING; i++)
-    for (let j = i + 1; j < RING; j++) {
-      out.push(rune([r(i), C, r(j)]));
-      for (let k = j + 1; k < RING; k++) out.push(rune([r(i), C, r(j)], [C, r(k)]));
-    }
+    for (let j = i + 1; j < RING; j++)
+      for (let k = j + 1; k < RING; k++) {
+        out.push(rune([r(i), C, r(j)], [C, r(k)])); // three branches
+        for (let m = k + 1; m < RING; m++) out.push(rune([r(i), C, r(j)], [r(k), C, r(m)])); // four petals
+      }
   return out;
 }
 
@@ -267,9 +309,9 @@ function chaosCandidates(): RuneGlyph[] {
   const rand = mulberry32(0x5eed_c4a0);
   const pick = () => Math.floor(rand() * 9) as NodeIndex;
   const out: RuneGlyph[] = [];
-  for (let n = 0; n < 600; n++) {
+  for (let n = 0; n < 900; n++) {
     const strokes: number[][] = [];
-    const count = 1 + Math.floor(rand() * 2);
+    const count = 1 + Math.floor(rand() * 3);
     for (let s = 0; s < count; s++) {
       const len = 2 + Math.floor(rand() * 3);
       const stroke: number[] = [pick()];
@@ -288,6 +330,9 @@ function chaosCandidates(): RuneGlyph[] {
 export interface Candidate {
   glyph: RuneGlyph;
   sig: string;
+  /** Visible elements (segments + loose dots) used for similarity checks. */
+  parts: ReadonlySet<string>;
+  segments: number;
 }
 const poolCache = new Map<GenFamily, Candidate[]>();
 const POOL_BUILDERS: Record<GenFamily, () => RuneGlyph[]> = {
@@ -297,17 +342,35 @@ const POOL_BUILDERS: Record<GenFamily, () => RuneGlyph[]> = {
   chaos: chaosCandidates,
 };
 
-/** Unique (by signature) candidate pool of a family. Exported for tests/preview. */
+function toCandidate(glyph: RuneGlyph): Candidate {
+  const { edges, dots } = runeParts(glyph);
+  return {
+    glyph,
+    sig: glyphSignature(glyph),
+    parts: new Set([...edges, ...dots.map((d) => `.${d}`)]),
+    segments: edges.length,
+  };
+}
+
+/** Number of visible elements present in one glyph but not the other. */
+export function visualDistance(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
+  let d = 0;
+  for (const x of a) if (!b.has(x)) d++;
+  for (const x of b) if (!a.has(x)) d++;
+  return d;
+}
+
+/** Unique (by signature) candidate pool of a family, each with >= 3 segments. */
 export function familyPool(family: GenFamily): readonly Candidate[] {
   let pool = poolCache.get(family);
   if (!pool) {
     const seen = new Set<string>();
     pool = [];
     for (const glyph of POOL_BUILDERS[family]()) {
-      const sig = glyphSignature(glyph);
-      if (seen.has(sig)) continue;
-      seen.add(sig);
-      pool.push({ glyph, sig });
+      const c = toCandidate(glyph);
+      if (c.segments < MIN_GENERATED_SEGMENTS || seen.has(c.sig)) continue;
+      seen.add(c.sig);
+      pool.push(c);
     }
     poolCache.set(family, pool);
   }
@@ -359,10 +422,26 @@ export function generateFromPool(
   }
   const seed = typeof opts?.seed === 'number' && Number.isFinite(opts.seed) ? opts.seed : randomSeed();
   const order = shuffled(pool, mulberry32(seed));
-  let cursor = 0;
+  // Kept glyphs that are runes also count for similarity.
+  const chosenParts: ReadonlySet<string>[] = [];
+  for (const c of ALL_CHARS) {
+    const g = result[c];
+    if (g && g.kind === 'rune' && !targets.includes(c)) chosenParts.push(toCandidate(g).parts);
+  }
+  const taken = new Set<number>();
+  const pickIndex = (minDistance: number): number => {
+    for (let i = 0; i < order.length; i++) {
+      if (taken.has(i) || used.has(order[i].sig)) continue;
+      if (minDistance > 1 && chosenParts.some((p) => visualDistance(p, order[i].parts) < minDistance)) continue;
+      return i;
+    }
+    return -1;
+  };
   for (const c of targets) {
-    while (cursor < order.length && used.has(order[cursor].sig)) cursor++;
-    if (cursor >= order.length) {
+    // Prefer glyphs that differ by 2+ elements from everything chosen; fall back to merely unique.
+    let i = pickIndex(PREFERRED_DISTANCE);
+    if (i < 0) i = pickIndex(1);
+    if (i < 0) {
       return err(
         'GENERATION_EXHAUSTED',
         '이 계열로 만들 수 있는 문자가 부족해요. 다른 계열이나 직접 제작을 써 보세요.',
@@ -370,8 +449,10 @@ export function generateFromPool(
         { needed: targets.length, pool: order.length },
       );
     }
-    const pick = order[cursor++];
+    const pick = order[i];
+    taken.add(i);
     used.add(pick.sig);
+    chosenParts.push(pick.parts);
     result[c] = cloneRune(pick.glyph);
   }
   return ok(result);
