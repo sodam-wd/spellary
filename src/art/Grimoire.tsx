@@ -297,7 +297,7 @@ export function OpenBook({ children, left, right, className, cover }: OpenBookPr
   const m = METAL[cover?.metal ?? 'gold'];
   return (
     <div className={[s.openBook, className].filter(Boolean).join(' ')}>
-      <svg viewBox="0 0 480 320" className={s.fill} aria-hidden="true" focusable="false" preserveAspectRatio="none">
+      <svg viewBox="0 0 480 320" className={s.fill} aria-hidden="true" focusable="false" preserveAspectRatio="none" overflow="hidden" style={{ overflow: 'hidden' }}>
         <defs>
           <linearGradient id={id('pl')} x1="240" y1="0" x2="26" y2="0" gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#D9C29C" />
@@ -342,8 +342,8 @@ export function OpenBook({ children, left, right, className, cover }: OpenBookPr
         <path d={sparkle(38, 36, 2.2, 1.4)} fill={url('met')} />
         <path d={sparkle(441, 282, 2, 1.4)} fill={url('met')} />
         {/* ribbon bookmark lying across the right page and over the edge */}
-        <path d="M246,24C252,90 262,190 268,296L276,330L270,318L262,330L258,296C252,190 244,90 238,24Z" fill="#D9A9C4" />
-        <path d="M242,26C248,92 256,190 262,296" fill="none" stroke="#B5809D" strokeWidth={1.2} />
+        <path d="M246,24C252,90 261,184 266,282L271,317L265.5,310L260,317L257,282C251,184 244,90 238,24Z" fill="#D9A9C4" />
+        <path d="M242,26C248,92 256,186 261.5,290" fill="none" stroke="#B5809D" strokeWidth={1.2} />
       </svg>
       {children !== undefined && <div className={`${s.page} ${s.spread}`}>{children}</div>}
       {left !== undefined && <div className={`${s.page} ${s.left}`}>{left}</div>}
