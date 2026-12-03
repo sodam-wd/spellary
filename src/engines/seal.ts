@@ -3,6 +3,7 @@
  * Secrets (passwords / riddle answers) are never stored, logged or returned.
  */
 
+import { deflateSync } from 'fflate';
 import {
   LIMITS,
   SCHEMA_VERSION,
@@ -17,6 +18,7 @@ import {
   type SealMode,
   type Token,
 } from '../domain/types';
+import { boundedInflate } from './share';
 import { base64UrlToBytes, bytesToBase64Url, canonicalJson, utf8Decode, utf8Encode } from './util';
 import {
   ID_RE,
@@ -134,7 +136,8 @@ export function createSealEngine(options: SealOptions = {}): SealEngineAPI {
       const ct = await s.encrypt(
         { name: 'AES-GCM', iv: iv as BufferSource, tagLength: TAG_BITS, additionalData: buildAad(header) as BufferSource },
         key,
-        utf8Encode(JSON.stringify(tokens.value)) as BufferSource,
+        // v1 body: raw DEFLATE of the UTF-8 token JSON, then encrypted (ciphertext does not compress).
+        deflateSync(utf8Encode(JSON.stringify(tokens.value)), { level: 9 }) as BufferSource,
       );
       const payload: EncryptedPayload = {
         alg: 'AES-256-GCM',
@@ -174,7 +177,9 @@ export function createSealEngine(options: SealOptions = {}): SealEngineAPI {
         key,
         ct as BufferSource,
       );
-      const text = utf8Decode(new Uint8Array(plain));
+      const inflated = boundedInflate(new Uint8Array(plain), LIMITS.inflatedBytes);
+      if (!inflated.ok) return err('OPEN_FAILED', OPEN_FAILED_MSG, `body ${inflated.error.code}`);
+      const text = utf8Decode(inflated.value);
       const tokens = text === null ? null : validateTokens(JSON.parse(text));
       if (!tokens || !tokens.ok) return err('OPEN_FAILED', OPEN_FAILED_MSG, 'decrypted body invalid');
       return ok(tokens.value);
