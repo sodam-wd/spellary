@@ -176,9 +176,33 @@ function Workbench({ bookId }: { bookId: string }) {
         setSaveState('failed');
         setSaveError(r.error.message);
       }
-    }, 600);
+    }, 400);
     return () => window.clearTimeout(t);
   }, [draft, langs, saveState, bookId]);
+
+  /* flush a pending autosave when leaving the workbench or the page */
+  const pending = useRef<{ draft: Mapping; langs: Language[]; dirty: boolean }>({ draft: {}, langs: [], dirty: false });
+  pending.current = { draft, langs, dirty: saveState === 'dirty' };
+  useEffect(() => {
+    const flush = () => {
+      if (pending.current.dirty) {
+        pending.current.dirty = false;
+        void repository.saveDraft(bookId, pending.current.draft, pending.current.langs);
+      }
+    };
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+      document.removeEventListener('visibilitychange', onHide);
+      flush();
+    };
+  }, [bookId]);
 
   const markDirty = () => {
     setSaveState('dirty');

@@ -1,4 +1,4 @@
-import { useId, useReducer, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useReducer, useRef, useState, type KeyboardEvent } from 'react';
 import {
   LIMITS,
   SYMBOL_IDS,
@@ -60,6 +60,23 @@ export default function GlyphMaker({ char, glyph, onRecord, onRemove }: Props) {
   const [parts, setParts] = useState<AtomicGlyph[]>(glyph?.kind === 'combo' ? glyph.parts : []);
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
 
+  /*
+   * Keep the editors in sync with the recorded glyph. When the glyph changes
+   * from outside (auto-generation, overwrite, book load) the editors reload it;
+   * a glyph we just recorded ourselves is skipped so undo history survives.
+   */
+  const glyphSig = glyph ? runeEngine.glyphSignature(glyph) : '';
+  const syncedSig = useRef(glyphSig);
+  useEffect(() => {
+    if (glyphSig === syncedSig.current) return;
+    syncedSig.current = glyphSig;
+    dispatch({ type: 'load', strokes: glyph?.kind === 'rune' ? glyph.strokes : [] });
+    setSymbol(glyph?.kind === 'symbol' ? glyph.id : null);
+    setDigits(glyph?.kind === 'number' ? glyph.digits : '');
+    setParts(glyph?.kind === 'combo' ? glyph.parts : []);
+    if (glyph) setKindState(glyph.kind);
+  }, [glyphSig, glyph]);
+
   const record = (g: Glyph) => {
     const v = runeEngine.validateGlyph(g);
     if (!v.ok) {
@@ -67,6 +84,7 @@ export default function GlyphMaker({ char, glyph, onRecord, onRemove }: Props) {
       return;
     }
     const refused = onRecord(v.value);
+    if (!refused) syncedSig.current = runeEngine.glyphSignature(v.value);
     setMessage(refused ? { tone: 'error', text: refused } : { tone: 'success', text: `${char}에 ${describeGlyph(v.value)}을(를) 기록했어요.` });
   };
 
@@ -321,7 +339,7 @@ export default function GlyphMaker({ char, glyph, onRecord, onRemove }: Props) {
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
       </div>
       {glyph && (
-        <button type="button" className={`${ui.btn} ${ui.small} ${ui.quiet} ${styles.remove}`} onClick={() => { onRemove(); setMessage({ tone: 'success', text: `${char}의 모양을 지웠어요.` }); }}>
+        <button type="button" className={`${ui.btn} ${ui.small} ${ui.quiet} ${styles.remove}`} onClick={() => { syncedSig.current = ''; onRemove(); setMessage({ tone: 'success', text: `${char}의 모양을 지웠어요.` }); }}>
           ‘{char}’의 모양 지우기
         </button>
       )}
