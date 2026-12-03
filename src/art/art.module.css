@@ -1,0 +1,109 @@
+/* Layout + motion for src/art components (T20, world). */
+
+.fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ---------- OpenBook ---------- */
+.openBook {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 480 / 320;
+  color: var(--c-ink, #2A2238);
+  isolation: isolate;
+}
+.page {
+  position: absolute;
+  top: 14%;
+  bottom: 13%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(89, 64, 75, 0.4) transparent;
+}
+.spread { left: 8.5%; right: 8.5%; }
+.left { left: 8.5%; right: 53.5%; }
+.right { left: 54%; right: 8.5%; }
+
+/* ---------- LetterPaper ---------- */
+.letterPaper {
+  position: relative;
+  isolation: isolate;
+  color: var(--c-ink, #2A2238);
+  padding: clamp(28px, 6%, 52px) clamp(22px, 6%, 52px) clamp(26px, 6%, 48px) clamp(30px, 9%, 64px);
+  min-height: 220px;
+}
+.letterPaper > .fill { z-index: -1; }
+.letterContent { position: relative; }
+.paperSprig {
+  position: absolute;
+  top: -14px;
+  left: -10px;
+  width: clamp(54px, 14%, 80px);
+  height: auto;
+  pointer-events: none;
+}
+.paperCorner {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+}
+
+/* ---------- Envelope ---------- */
+.envelope { overflow: visible; }
+.envelope .flapFront,
+.envelope .flapBack {
+  transform-box: view-box;
+  transform-origin: 200px 92px;
+}
+.flapFront { transform: scaleY(1); transition: transform 320ms var(--ease-in, cubic-bezier(0.5, 0, 0.75, 0)) 260ms; }
+.flapBack { transform: scaleY(0); transition: transform 360ms var(--ease-out, cubic-bezier(0.2, 0.7, 0.3, 1)) 0ms; }
+.envLetter { opacity: 0; transform: translateY(0); transition: transform 600ms var(--ease-out, ease-out), opacity 200ms linear; }
+.envTie, .envSeal { opacity: 1; transition: opacity 260ms linear 0ms; }
+
+.envelope[data-state='open'] .flapFront,
+.envelope[data-state='opening'] .flapFront { transform: scaleY(0); transition-delay: 260ms; }
+.envelope[data-state='open'] .flapBack,
+.envelope[data-state='opening'] .flapBack { transform: scaleY(1); transition-delay: 580ms; }
+.envelope[data-state='open'] .envLetter,
+.envelope[data-state='opening'] .envLetter {
+  opacity: 1;
+  transform: translateY(-70px);
+  transition-delay: 940ms, 900ms;
+}
+.envelope[data-state='open'] .envTie,
+.envelope[data-state='opening'] .envTie,
+.envelope[data-state='open'] .envSeal,
+.envelope[data-state='opening'] .envSeal { opacity: 0; }
+/* when closing again, fold in reverse order */
+.envelope[data-state='sealed'] .flapFront { transition-delay: 360ms; }
+.envelope[data-state='sealed'] .envTie,
+.envelope[data-state='sealed'] .envSeal { transition-delay: 700ms; }
+
+/* ---------- small ambient motion (P2-level, opt-out honoured) ---------- */
+.twinkle { animation: sp-twinkle 4.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.twinkle:nth-of-type(2n) { animation-duration: 6.2s; animation-delay: -2s; }
+.twinkle:nth-of-type(3n) { animation-duration: 7.4s; animation-delay: -3.6s; }
+@keyframes sp-twinkle {
+  0%, 100% { opacity: 0.9; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+.flicker { animation: sp-flicker 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes sp-flicker {
+  0%, 100% { transform: scale(1, 1) rotate(0deg); }
+  30% { transform: scale(0.97, 1.04) rotate(-1.5deg); }
+  62% { transform: scale(1.02, 0.97) rotate(1deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flapFront, .flapBack, .envLetter, .envTie, .envSeal { transition: none !important; }
+  .twinkle, .flicker { animation: none !important; }
+}

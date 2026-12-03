@@ -1,0 +1,136 @@
+/* Spellary design tokens (T20, world). Palette & fonts locked by D47/D49. */
+:root {
+  /* ---- palette (DESIGN 9 colours) ---- */
+  --c-midnight: #17182E;
+  --c-plum: #302640;
+  --c-lavender: #B49AD8;
+  --c-gold: #D9BC83;
+  --c-parchment: #F8EEDB;
+  --c-pink: #D9A9C4;
+  --c-wood: #59404B;
+  --c-sage: #A5C6AD;
+  --c-rose: #E5A5AD;
+
+  /* ---- shades derived from the palette (light / shadow of the same hue) ---- */
+  --c-midnight-deep: #0F1022;
+  --c-midnight-soft: #211F3A;
+  --c-plum-light: #3E3254;
+  --c-plum-deep: #241C31;
+  --c-lavender-light: #CDBBE6;
+  --c-lavender-deep: #8F72B8;
+  --c-gold-light: #F1DFB2;
+  --c-gold-deep: #9C7C45;
+  --c-parchment-shade: #EBDCC0;
+  --c-wood-light: #6E5260;
+  --c-wood-deep: #3F2C36;
+
+  /* ---- semantic text colours (all WCAG AA on their intended surfaces) ---- */
+  --c-text: #F8EEDB;          /* on midnight 15.1:1, on plum 12.4:1 */
+  --c-text-muted: #C9BFD6;    /* on midnight 9.9:1, on plum 8.1:1 */
+  --c-text-faint: #A79DB8;    /* on midnight 6.8:1, on plum 5.5:1 */
+  --c-ink: #2A2238;           /* on parchment 13.2:1 */
+  --c-ink-muted: #5A4C66;     /* on parchment 6.9:1 */
+  --c-on-lavender: #17182E;   /* text on lavender buttons 7.1:1 (>=5.4 across the gradient) */
+  --c-on-gold: #17182E;
+  --c-success: var(--c-sage);  /* on midnight 9.4:1 */
+  --c-error: var(--c-rose);    /* on midnight 8.6:1 */
+  --c-error-ink: #8A3346;      /* error text on parchment 6.9:1 */
+  --c-success-ink: #2F5A3E;    /* success text on parchment 6.9:1 */
+  --c-focus: var(--c-gold);
+
+  /* ---- surfaces ---- */
+  --surface-page: var(--c-midnight);
+  --surface-panel: var(--c-plum);
+  --surface-panel-raised: var(--c-plum-light);
+  --surface-paper: var(--c-parchment);
+
+  /* ---- fonts (files loaded in main.tsx; fallbacks until they arrive) ---- */
+  --f-logo: 'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif;
+  --f-title-en: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --f-title-ko: '마루 부리', 'MaruBuri', 'Nanum Myeongjo', 'Noto Serif KR', 'Batang', serif;
+  --f-ui: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+  --f-letter: var(--f-title-ko);
+
+  /* ---- type scale (fluid, 360px -> 1440px) ---- */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --fs-xl: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --fs-2xl: clamp(1.5rem, 1.25rem + 1.2vw, 2.25rem);
+  --fs-3xl: clamp(1.875rem, 1.4rem + 2vw, 3rem);
+  --lh-tight: 1.2;
+  --lh-body: 1.6;
+  --lh-letter: 1.9;
+
+  /* ---- spacing (4px base, slightly uneven at the top end) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 56px;
+  --space-10: 72px;
+  --gutter: clamp(16px, 3vw, 40px);
+
+  /* ---- radii: hand-cut, not perfectly uniform ---- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --radius-paper: 4px 9px 5px 11px / 9px 4px 10px 5px;
+  --radius-leather: 6px 14px 12px 7px / 8px 12px 14px 6px;
+  --radius-panel: 18px 26px 20px 30px / 24px 18px 28px 20px;
+
+  /* ---- shadows: light from the upper right, so shadows fall lower-left ---- */
+  --shadow-1: -1px 2px 3px rgba(9, 9, 22, 0.35);
+  --shadow-2: -3px 6px 14px rgba(9, 9, 22, 0.4), -1px 2px 3px rgba(9, 9, 22, 0.3);
+  --shadow-3: -8px 16px 34px rgba(9, 9, 22, 0.5), -2px 4px 8px rgba(9, 9, 22, 0.3);
+  --shadow-paper: -4px 8px 18px rgba(23, 24, 46, 0.35);
+  --shadow-inset: inset 1px -1px 0 rgba(255, 255, 255, 0.06), inset -1px 2px 6px rgba(0, 0, 0, 0.3);
+  /* restrained warm light, never neon */
+  --glow-candle: 0 0 24px rgba(243, 217, 160, 0.18);
+  --glow-moon: 0 0 28px rgba(180, 154, 216, 0.16);
+
+  /* ---- motion ---- */
+  --dur-instant: 80ms;
+  --dur-fast: 160ms;
+  --dur-base: 260ms;
+  --dur-slow: 480ms;
+  --dur-ritual: 900ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-in-out: cubic-bezier(0.6, 0, 0.3, 1);
+  --ease-ink: cubic-bezier(0.3, 0.1, 0.2, 1);
+
+  /* ---- layers ---- */
+  --z-scene: 0;
+  --z-content: 10;
+  --z-nav: 50;
+  --z-overlay: 80;
+  --z-dialog: 100;
+  --z-toast: 120;
+
+  /* ---- layout ---- */
+  --touch-min: 44px;
+  --content-max: 1360px;
+  --nav-height: 64px;
+
+  /* ---- art hooks ---- */
+  --art-circle-line: var(--c-gold);
+  --art-circle-soft: var(--c-lavender);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --dur-ritual: 0ms;
+  }
+}

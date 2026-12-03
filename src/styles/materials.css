@@ -1,0 +1,185 @@
+/*
+ * Material utilities (T20, world): paper, parchment, leather, wood, plum
+ * panel, gold/silver metal. Light comes from the upper right everywhere.
+ * Grain uses one tiny inline SVG noise (allowed by CSP img-src data:).
+ */
+:root {
+  --tex-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.42 0 0 0 0 0.35 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --tex-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008 0.22' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.06 0 0 0 0 0.09 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='240' height='120' filter='url(%23g)'/%3E%3C/svg%3E");
+  --leather: #4B3766;
+  --leather-light: #6E5490;
+  --leather-dark: #2A1E3D;
+}
+
+/* ---- paper: cream letter paper (text: --c-ink) ---- */
+.mat-paper {
+  color: var(--c-ink);
+  background-color: var(--c-parchment);
+  background-image:
+    radial-gradient(120% 90% at 0% 100%, rgba(201, 169, 122, 0.18), transparent 55%),
+    linear-gradient(200deg, #FFF9EE 0%, var(--c-parchment) 45%, #EEDDBE 100%),
+    var(--tex-noise);
+  background-blend-mode: normal, normal, multiply;
+  border-radius: var(--radius-paper);
+  box-shadow: var(--shadow-paper);
+}
+
+/* ---- parchment: older, warmer page with darker edges ---- */
+.mat-parchment {
+  color: var(--c-ink);
+  background-color: #F1E3C6;
+  background-image:
+    radial-gradient(140% 100% at 50% 50%, transparent 55%, rgba(156, 124, 69, 0.28) 100%),
+    linear-gradient(195deg, #FBF3E2, #EBD9B6),
+    var(--tex-noise);
+  background-blend-mode: normal, normal, multiply;
+  border-radius: var(--radius-paper);
+  box-shadow: var(--shadow-paper);
+}
+
+/* ---- leather: set --leather / --leather-light / --leather-dark ---- */
+.mat-leather {
+  color: var(--c-text);
+  background-color: var(--leather);
+  background-image:
+    radial-gradient(90% 70% at 85% 8%, rgba(255, 255, 255, 0.14), transparent 60%),
+    linear-gradient(160deg, var(--leather-light), var(--leather) 45%, var(--leather-dark)),
+    var(--tex-noise);
+  background-blend-mode: normal, normal, overlay;
+  border-radius: var(--radius-leather);
+  box-shadow: var(--shadow-2), inset 0 0 0 1px rgba(0, 0, 0, 0.25), inset 1px -1px 0 rgba(255, 255, 255, 0.08);
+}
+.mat-leather[data-color='violet'] { --leather: #4B3766; --leather-light: #6E5490; --leather-dark: #2A1E3D; }
+.mat-leather[data-color='blue'] { --leather: #2D3F6A; --leather-light: #4A5E90; --leather-dark: #18223F; }
+.mat-leather[data-color='green'] { --leather: #2E5345; --leather-light: #4A7464; --leather-dark: #183027; }
+.mat-leather[data-color='pink'] { --leather: #8A5470; --leather-light: #B07896; --leather-dark: #573047; }
+.mat-leather[data-color='brown'] { --leather: #5F3F33; --leather-light: #82604E; --leather-dark: #38241C; }
+
+/* ---- wood: antique wood with directional grain ---- */
+.mat-wood {
+  color: var(--c-text);
+  background-color: var(--c-wood);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 18%, transparent 80%, rgba(0, 0, 0, 0.25)),
+    linear-gradient(90deg, var(--c-wood-deep), var(--c-wood) 55%, var(--c-wood-light)),
+    var(--tex-grain);
+  background-blend-mode: normal, normal, multiply;
+  background-size: auto, auto, 240px 120px;
+  border-radius: 4px 8px 6px 5px;
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.mat-wood--shelf {
+  border-radius: 2px;
+  box-shadow: 0 10px 14px -8px rgba(9, 9, 22, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* ---- plum panel: the usual functional surface (not a glass card) ---- */
+.mat-plum {
+  color: var(--c-text);
+  background-color: var(--c-plum);
+  background-image:
+    radial-gradient(110% 80% at 90% 0%, rgba(180, 154, 216, 0.12), transparent 60%),
+    linear-gradient(170deg, var(--c-plum-light), var(--c-plum) 40%, var(--c-plum-deep));
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-2), inset 0 0 0 1px rgba(217, 188, 131, 0.12);
+}
+
+/* ---- metals: for fillets, borders, rules, small plates ---- */
+.mat-gold {
+  color: var(--c-on-gold);
+  background-image: linear-gradient(225deg, #F4E5BC 0%, var(--c-gold) 45%, #8C6D3E 100%);
+}
+.mat-silver {
+  color: var(--c-midnight);
+  background-image: linear-gradient(225deg, #F4F5F8 0%, #BFC3CF 45%, #6F7485 100%);
+}
+.gold-rule {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(90deg, transparent, var(--c-gold) 18%, var(--c-gold-light) 60%, transparent);
+  opacity: 0.7;
+}
+.gold-text {
+  color: var(--c-gold);
+}
+
+/* ---- buttons (AA contrast, 44px touch targets) ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid rgba(217, 188, 131, 0.45);
+  border-radius: 12px 16px 13px 17px / 15px 12px 16px 13px;
+  background: var(--c-plum-light);
+  color: var(--c-text);
+  font-family: var(--f-ui);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: var(--shadow-1), inset 1px -1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) linear, border-color var(--dur-fast) linear;
+}
+.btn:hover { background: #4A3D63; border-color: rgba(217, 188, 131, 0.75); }
+.btn:active { transform: translate(-1px, 1px); }
+.btn:disabled,
+.btn[aria-disabled='true'] { opacity: 0.55; transform: none; }
+
+.btn--primary {
+  background: linear-gradient(200deg, var(--c-lavender-light), var(--c-lavender) 55%, #9F83C9);
+  color: var(--c-on-lavender);
+  border-color: rgba(23, 24, 46, 0.35);
+}
+.btn--primary:hover { background: linear-gradient(200deg, #DACBEE, #BFA7E0 55%, #A98ED2); color: var(--c-on-lavender); }
+
+.btn--gold {
+  background: linear-gradient(225deg, #F4E5BC, var(--c-gold) 55%, #B8975C);
+  color: var(--c-on-gold);
+  border-color: rgba(23, 24, 46, 0.3);
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: rgba(201, 191, 214, 0.45);
+  box-shadow: none;
+}
+.btn--ghost:hover { background: rgba(180, 154, 216, 0.12); }
+
+.btn--danger {
+  background: transparent;
+  color: var(--c-rose);
+  border-color: rgba(229, 165, 173, 0.6);
+  box-shadow: none;
+}
+.btn--danger:hover { background: rgba(229, 165, 173, 0.12); }
+
+/* on paper surfaces */
+.mat-paper .btn--ghost,
+.mat-parchment .btn--ghost {
+  color: var(--c-ink);
+  border-color: rgba(42, 34, 56, 0.4);
+}
+
+/* ---- form fields on dark panels ---- */
+.field {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  background: rgba(15, 16, 34, 0.55);
+  color: var(--c-text);
+  border: 1px solid rgba(201, 191, 214, 0.35);
+  border-radius: 8px 11px 9px 12px;
+  box-shadow: var(--shadow-inset);
+}
+.field::placeholder { color: var(--c-text-faint); }
+.field[aria-invalid='true'] { border-color: var(--c-rose); }
+
+/* status chips: icon/text + colour, never colour alone */
+.status { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-sm); }
+.status--ok { color: var(--c-success); }
+.status--error { color: var(--c-error); }
+.mat-paper .status--ok, .mat-parchment .status--ok { color: var(--c-success-ink); }
+.mat-paper .status--error, .mat-parchment .status--error { color: var(--c-error-ink); }

@@ -1,0 +1,66 @@
+/*
+ * Responsive layout contract (T20, world).
+ * Breakpoints (also in breakpoints.ts):
+ *   mobile  < 768px     single column, tab switching (D50)
+ *   tablet  768-1199px  two columns / rearranged
+ *   desktop >= 1200px   three columns (D50)
+ * CSS custom properties cannot be used inside @media, so the numbers are
+ * repeated here on purpose.
+ */
+
+.container {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* 3-column workspace: left list / centre stage / right preview */
+.layout-3col {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 768px) {
+  .layout-3col { grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.4fr); }
+  .layout-3col > :nth-child(3) { grid-column: 1 / -1; }
+}
+@media (min-width: 1200px) {
+  .layout-3col { grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.5fr) minmax(280px, 1fr); }
+  .layout-3col > :nth-child(3) { grid-column: auto; }
+}
+
+/* scene stage that keeps the 1280x800 art and its hotspot percentages aligned */
+.scene-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1280 / 800;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.scene-stage > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* visibility helpers */
+@media (max-width: 767.98px) {
+  .hide-mobile { display: none !important; }
+}
+@media (min-width: 768px) {
+  .only-mobile { display: none !important; }
+}
+@media (min-width: 1200px) {
+  .hide-desktop { display: none !important; }
+}
+@media (max-width: 1199.98px) {
+  .only-desktop { display: none !important; }
+}
+
+/* guard against horizontal overflow at 360px */
+@media (max-width: 400px) {
+  .container { padding-inline: 14px; }
+  pre, code { white-space: pre-wrap; word-break: break-all; }
+}

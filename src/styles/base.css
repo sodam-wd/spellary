@@ -1,0 +1,158 @@
+/* Global base (T20, world): reset, typography, focus, a11y helpers. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--surface-page);
+  background-image:
+    radial-gradient(120% 70% at 78% -10%, rgba(180, 154, 216, 0.13), transparent 60%),
+    radial-gradient(90% 60% at 10% 110%, rgba(89, 64, 75, 0.35), transparent 70%);
+  background-attachment: fixed;
+  color: var(--c-text);
+  font-family: var(--f-ui);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+svg { height: auto; }
+
+h1, h2, h3, h4 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--f-title-ko);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+h1 { font-size: var(--fs-3xl); }
+h2 { font-size: var(--fs-2xl); }
+h3 { font-size: var(--fs-xl); }
+h4 { font-size: var(--fs-lg); }
+
+p { margin: 0 0 var(--space-3); }
+
+/* English space names next to Korean (e.g. "룬 공방 <span class="en">Rune Atelier</span>") */
+.en,
+.title-en {
+  font-family: var(--f-title-en);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.logo-font { font-family: var(--f-logo); }
+
+a {
+  color: var(--c-lavender-light);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a:hover { color: var(--c-gold-light); }
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+textarea { resize: vertical; }
+
+::selection {
+  background: rgba(180, 154, 216, 0.45);
+  color: var(--c-text);
+}
+
+/* ---- focus: a gold double ring (ink-like, not a neon glow) ---- */
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(23, 24, 46, 0.85);
+  border-radius: var(--radius-sm);
+}
+/* on paper surfaces the ring turns to deep ink so it stays visible */
+.on-paper :focus-visible,
+.mat-paper :focus-visible,
+.mat-parchment :focus-visible {
+  outline-color: var(--c-plum);
+  box-shadow: 0 0 0 5px rgba(248, 238, 219, 0.9);
+}
+
+/* ---- accessibility helpers ---- */
+.sr-only,
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: -100px;
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-4);
+  background: var(--c-parchment);
+  color: var(--c-ink);
+  border-radius: var(--radius-sm);
+}
+.skip-link:focus { top: var(--space-3); }
+
+.route-loading {
+  margin: var(--space-9) auto;
+  text-align: center;
+  color: var(--c-text-muted);
+  font-family: var(--f-title-ko);
+}
+
+/* ---- motion preference: everything settles instantly ---- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
