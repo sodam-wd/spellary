@@ -1,0 +1,192 @@
+/**
+ * Seal Engine (T11): AES-256-GCM sealing with a PBKDF2-SHA256 key, Web Crypto only.
+ * Secrets (passwords / riddle answers) are never stored, logged or returned.
+ */
+
+import {
+  LIMITS,
+  SCHEMA_VERSION,
+  err,
+  ok,
+  type AttachedBook,
+  type EncryptedPayload,
+  type Letter,
+  type Result,
+  type SealEngineAPI,
+  type SealInput,
+  type SealMode,
+  type Token,
+} from '../domain/types';
+import { base64UrlToBytes, bytesToBase64Url, canonicalJson, utf8Decode, utf8Encode } from './util';
+import {
+  ID_RE,
+  MAX_VERSION,
+  validateAttachedBook,
+  validateEncryptedPayload,
+  validateLetter,
+  validateQuestion,
+  validateTokens,
+} from './validate';
+
+const SALT_BYTES = 16;
+const IV_BYTES = 12;
+const TAG_BITS = 128;
+const OPEN_FAILED_MSG = '봉인을 열 수 없어요. 비밀 주문이나 답을 다시 확인해 주세요.';
+
+/** Riddle answers: exact match after trimming outer whitespace (case-sensitive). */
+export function normalizeAnswer(answer: string): string {
+  return typeof answer === 'string' ? answer.trim() : '';
+}
+
+const secretFor = (mode: SealMode, secret: string | undefined): string =>
+  mode === 'riddle' ? normalizeAnswer(secret ?? '') : typeof secret === 'string' ? secret : '';
+
+function subtle(): SubtleCrypto | null {
+  const c = globalThis.crypto;
+  return c && c.subtle && typeof c.getRandomValues === 'function' ? c.subtle : null;
+}
+const noCrypto = <T>() =>
+  err<T>('CRYPTO_UNAVAILABLE', '이 브라우저에서는 봉인 마법을 쓸 수 없어요. HTTPS 주소의 최신 브라우저에서 열어 주세요.', 'crypto.subtle missing');
+
+/**
+ * Additional authenticated data: fixed-order serialization of the public header.
+ * Any change to these fields makes decryption fail.
+ */
+export function buildAad(h: {
+  mode: SealMode;
+  bookId: string;
+  bookVersion: number;
+  question?: string;
+  attachedBook?: AttachedBook;
+}): Uint8Array {
+  return utf8Encode(
+    JSON.stringify([
+      'spellary-seal',
+      SCHEMA_VERSION,
+      h.mode,
+      h.bookId,
+      h.bookVersion,
+      h.question ?? null,
+      h.attachedBook ? canonicalJson(h.attachedBook) : null,
+    ]),
+  );
+}
+
+async function deriveKey(s: SubtleCrypto, secret: string, salt: Uint8Array, iterations: number, usage: KeyUsage) {
+  const base = await s.importKey('raw', utf8Encode(secret) as BufferSource, 'PBKDF2', false, ['deriveKey']);
+  return s.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    [usage],
+  );
+}
+
+export interface SealOptions {
+  /** PBKDF2 iterations for new seals. Internal/testing only; default LIMITS.pbkdf2Iterations. */
+  iterations?: number;
+}
+
+export function createSealEngine(options: SealOptions = {}): SealEngineAPI {
+  const iterations = options.iterations ?? LIMITS.pbkdf2Iterations;
+
+  async function seal(input: SealInput): Promise<Result<Letter>> {
+    try {
+      const mode = input?.mode;
+      if (mode !== 'plain' && mode !== 'spell' && mode !== 'riddle')
+        return err('UNKNOWN', '봉인 방식을 골라 주세요.', 'invalid mode');
+      if (typeof input.bookId !== 'string' || !ID_RE.test(input.bookId) || !Number.isInteger(input.bookVersion) || input.bookVersion < 1 || input.bookVersion > MAX_VERSION)
+        return err('BOOK_VERSION_NOT_FOUND', '마법서 버전을 확인해 주세요.', 'invalid book reference');
+      const tokens = validateTokens(input.tokens);
+      if (!tokens.ok) return err('EMPTY_MESSAGE', '봉인할 편지 내용이 없어요.', tokens.reason);
+
+      const header: Omit<Letter, 'payload'> = {
+        format: 'spellletter',
+        schemaVersion: SCHEMA_VERSION,
+        bookId: input.bookId,
+        bookVersion: input.bookVersion,
+        mode,
+      };
+      if (mode === 'riddle') {
+        const q = validateQuestion(input.question);
+        if (!q.ok) return err('SECRET_REQUIRED', `수수께끼 질문을 ${LIMITS.question}자 안으로 적어 주세요.`, q.reason);
+        header.question = q.value;
+      }
+      if (input.attachedBook !== undefined) {
+        const a = validateAttachedBook(input.attachedBook);
+        if (!a.ok || a.value.book.id !== input.bookId || a.value.snapshot.version !== input.bookVersion)
+          return err('INVALID_FILE', '첨부할 마법서 정보가 올바르지 않아요.', a.ok ? 'attachedBook mismatch' : a.reason);
+        header.attachedBook = a.value;
+      }
+
+      if (mode === 'plain') return ok({ ...header, payload: { tokens: tokens.value } });
+
+      const secret = secretFor(mode, input.secret);
+      if (!secret)
+        return err('SECRET_REQUIRED', mode === 'riddle' ? '수수께끼의 답을 적어 주세요.' : '비밀 주문을 적어 주세요.');
+      const s = subtle();
+      if (!s) return noCrypto();
+
+      const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+      const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+      const key = await deriveKey(s, secret, salt, iterations, 'encrypt');
+      const ct = await s.encrypt(
+        { name: 'AES-GCM', iv: iv as BufferSource, tagLength: TAG_BITS, additionalData: buildAad(header) as BufferSource },
+        key,
+        utf8Encode(JSON.stringify(tokens.value)) as BufferSource,
+      );
+      const payload: EncryptedPayload = {
+        alg: 'AES-256-GCM',
+        kdf: 'PBKDF2-SHA256',
+        iterations,
+        salt: bytesToBase64Url(salt),
+        iv: bytesToBase64Url(iv),
+        ct: bytesToBase64Url(new Uint8Array(ct)),
+      };
+      return ok({ ...header, payload });
+    } catch (e) {
+      return err('UNKNOWN', '봉인 중 문제가 생겼어요. 다시 시도해 주세요.', e instanceof Error ? e.name : 'seal error');
+    }
+  }
+
+  async function open(letter: Letter, secret?: string): Promise<Result<Token[]>> {
+    const v = validateLetter(letter);
+    if (!v.ok) return err('INVALID_FILE', '편지 데이터가 올바르지 않아요.', v.reason);
+    const l = v.value;
+    if (l.mode === 'plain') {
+      if (!('tokens' in l.payload)) return err('INVALID_FILE', '편지 데이터가 올바르지 않아요.', 'plain payload');
+      return ok(l.payload.tokens);
+    }
+    const s = secretFor(l.mode, secret);
+    if (!s) return err('SECRET_REQUIRED', l.mode === 'riddle' ? '수수께끼의 답을 적어 주세요.' : '비밀 주문을 적어 주세요.');
+    const sc = subtle();
+    if (!sc) return noCrypto();
+    const p = validateEncryptedPayload(l.payload);
+    if (!p.ok) return err('OPEN_FAILED', OPEN_FAILED_MSG, 'payload');
+    try {
+      const salt = base64UrlToBytes(p.value.salt)!;
+      const iv = base64UrlToBytes(p.value.iv)!;
+      const ct = base64UrlToBytes(p.value.ct)!;
+      const key = await deriveKey(sc, s, salt, p.value.iterations, 'decrypt');
+      const plain = await sc.decrypt(
+        { name: 'AES-GCM', iv: iv as BufferSource, tagLength: TAG_BITS, additionalData: buildAad(l) as BufferSource },
+        key,
+        ct as BufferSource,
+      );
+      const text = utf8Decode(new Uint8Array(plain));
+      const tokens = text === null ? null : validateTokens(JSON.parse(text));
+      if (!tokens || !tokens.ok) return err('OPEN_FAILED', OPEN_FAILED_MSG, 'decrypted body invalid');
+      return ok(tokens.value);
+    } catch {
+      // Wrong secret and tampering are indistinguishable on purpose.
+      return err('OPEN_FAILED', OPEN_FAILED_MSG, 'decrypt failed');
+    }
+  }
+
+  return { seal, open, normalizeAnswer };
+}
+
+export const sealEngine: SealEngineAPI = createSealEngine();
+export const seal = sealEngine.seal;
+export const open = sealEngine.open;
