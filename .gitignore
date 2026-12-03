@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.log
+.env*
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+*.map
+.claude/
+.vite/
+# tests stay local unless publishing them is approved
+*.test.ts
+*.test.tsx
+tests/
+playwright.config.ts

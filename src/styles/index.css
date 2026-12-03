@@ -1,0 +1,3 @@
+/* T20 world: tokens, materials, global styles. Placeholder from T00. */
+:root { --c-midnight:#17182E; }
+body { margin:0; background: var(--c-midnight); }
