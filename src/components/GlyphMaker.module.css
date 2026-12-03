@@ -1,0 +1,248 @@
+.maker {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.charBadge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.4rem;
+  border-radius: 44% 56% 48% 52% / 52% 46% 54% 48%;
+  background: var(--c-parchment, #f8eedb);
+  color: var(--c-midnight, #17182e);
+  font-family: var(--f-title-ko, 'MaruBuri', serif);
+  font-size: 1.7rem;
+  font-weight: 700;
+  box-shadow: inset -3px -4px 0 rgb(217 188 131 / 0.55), 2px 4px 8px rgb(8 6 18 / 0.4);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--f-title-ko, 'MaruBuri', serif);
+  font-size: 1.15rem;
+}
+
+.current {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  color: rgb(248 238 219 / 0.78);
+}
+
+.headGlyph {
+  margin-left: auto;
+  color: var(--c-parchment, #f8eedb);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3rem;
+  padding: 0.25rem;
+  border-radius: 14px 12px 15px 11px;
+  background: rgb(23 24 46 / 0.55);
+}
+
+.tab {
+  display: grid;
+  justify-items: center;
+  min-height: 48px;
+  padding: 0.3rem 0.2rem;
+  border-radius: 11px 9px 12px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--c-parchment, #f8eedb);
+  font: inherit;
+  cursor: pointer;
+  line-height: 1.15;
+}
+
+.tab:hover {
+  background: rgb(48 38 64 / 0.9);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--c-focus, #d9bc83);
+  outline-offset: 1px;
+}
+
+.tabOn {
+  background: var(--c-plum, #302640);
+  border-color: var(--c-gold, #d9bc83);
+}
+
+.tabOn .tabKo {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.tabKo {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.tabEn {
+  font-family: var(--f-title-en, 'Cormorant Garamond', serif);
+  font-style: italic;
+  font-size: 0.75rem;
+  color: rgb(217 188 131 / 0.95);
+}
+
+.panel {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.panelHint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgb(217 188 131 / 0.95);
+  font-family: var(--f-title-en, 'Cormorant Garamond', serif);
+  font-style: italic;
+  text-align: center;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.symbolGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr));
+  gap: 0.4rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.symbolOpt {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.4rem 0.2rem;
+  min-height: 44px;
+  border-radius: 12px 10px 13px 9px;
+  border: 1px solid rgb(248 238 219 / 0.18);
+  background: rgb(23 24 46 / 0.45);
+  cursor: pointer;
+}
+
+.symbolOpt:hover {
+  border-color: rgb(217 188 131 / 0.6);
+}
+
+.symbolOn {
+  border: 2px solid var(--c-gold, #d9bc83);
+  background: rgb(180 154 216 / 0.22);
+}
+
+.symbolOn .symbolName {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.symbolInput {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.symbolOpt:has(.symbolInput:focus-visible) {
+  outline: 2px solid var(--c-focus, #d9bc83);
+  outline-offset: 2px;
+}
+
+.symbolArt {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.symbolName {
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.numberRow {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: stretch;
+}
+
+.numberPreview,
+.comboPreview {
+  display: grid;
+  place-items: center;
+  min-height: 6rem;
+  color: var(--c-parchment, #f8eedb);
+}
+
+.empty {
+  font-size: 0.82rem;
+  color: rgb(248 238 219 / 0.6);
+  list-style: none;
+}
+
+.combo {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.partList {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 10px;
+  background: rgb(23 24 46 / 0.45);
+}
+
+.partNo {
+  font-weight: 700;
+  width: 1.4rem;
+  text-align: center;
+}
+
+.partDesc {
+  flex: 1;
+  min-width: 6rem;
+  font-size: 0.82rem;
+}
+
+.partBtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.message:empty {
+  display: none;
+}
+
+.remove {
+  justify-self: start;
+}

@@ -1,0 +1,56 @@
+.runes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.35rem;
+  line-height: 1;
+  color: currentColor;
+  min-width: 0;
+}
+
+.cell {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* capital: small overline mark (shape cue, not colour) */
+.upper {
+  padding-top: 3px;
+  border-top: 2px solid currentColor;
+}
+
+.syl {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 3px;
+  border-radius: 6px 8px 6px 7px;
+  background: rgb(89 64 75 / 0.08);
+}
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.jong {
+  padding-left: 2px;
+  border-left: 1px dotted currentColor;
+}
+
+.lit {
+  white-space: pre-wrap;
+  font-family: var(--f-letter, 'MaruBuri', serif);
+  font-size: 0.95rem;
+}
+
+.br {
+  flex-basis: 100%;
+  height: 0;
+}
+
+.more {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}

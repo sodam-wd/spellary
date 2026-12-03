@@ -1,0 +1,128 @@
+.wrap {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+}
+
+.surface {
+  position: relative;
+  width: min(100%, 22rem);
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  background:
+    radial-gradient(circle at 42% 38%, rgb(248 238 219 / 0.10), transparent 62%),
+    radial-gradient(circle at 50% 50%, rgb(48 38 64 / 0.85), rgb(23 24 46 / 0.6) 70%, transparent 71%);
+}
+
+.disabled {
+  opacity: 0.55;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.circle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.stroke,
+.current {
+  fill: none;
+  stroke: var(--c-parchment, #f8eedb);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.current {
+  stroke: var(--c-lavender, #b49ad8);
+  stroke-dasharray: 4 3;
+}
+
+.dot {
+  fill: var(--c-parchment, #f8eedb);
+}
+
+.currentDot {
+  fill: var(--c-lavender, #b49ad8);
+}
+
+.node {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.node:focus-visible {
+  outline: 2px solid var(--c-focus, #d9bc83);
+  outline-offset: 1px;
+}
+
+.nodeDot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--c-gold, #d9bc83);
+  box-shadow: inset -2px -2px 0 rgb(89 64 75 / 0.55);
+  transition: transform 120ms ease;
+}
+
+.nodeUsed .nodeDot {
+  background: var(--c-parchment, #f8eedb);
+}
+
+.nodeActive .nodeDot {
+  background: var(--c-lavender, #b49ad8);
+  transform: scale(1.3);
+}
+
+/* Shape (ring) as a non-colour cue for the last connected node */
+.nodeLast .nodeDot {
+  outline: 2px solid var(--c-parchment, #f8eedb);
+  outline-offset: 3px;
+}
+
+.node:disabled {
+  cursor: not-allowed;
+}
+
+.help,
+.summary {
+  margin: 0;
+  max-width: 26rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: rgb(248 238 219 / 0.78);
+  text-align: center;
+}
+
+.summary {
+  color: var(--c-parchment, #f8eedb);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nodeDot {
+    transition: none;
+  }
+}
