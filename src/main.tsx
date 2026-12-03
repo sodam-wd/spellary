@@ -1,3 +1,4 @@
+import { registerServiceWorker } from './domain/install';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource/cinzel-decorative/400.css';
@@ -9,6 +10,8 @@ import '@kfonts/maruburi/index.css';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './styles/index.css';
 import App from './App';
+
+registerServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { BrandLogo } from '../art/Brand';
 import { detectSupport } from '../store/support';
 import { useUi } from '../store/ui';
+import InstallButton from './InstallButton';
 import Notice from './Notice';
 import styles from './AppShell.module.css';
 
@@ -74,6 +75,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <footer className={styles.footer}>
         <p>모든 마법서와 편지는 이 브라우저 안에만 저장돼요. 서버로 보내지 않아요.</p>
       </footer>
+
+      <InstallButton />
 
       <p className={styles.srOnly} aria-live="polite" key={announcement.id}>
         {announcement.text}

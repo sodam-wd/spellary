@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <!-- iOS touch icon 180x180, square full bleed (iOS rounds corners itself) -->
+  <defs>
+    <radialGradient id="bg" cx="0.72" cy="0.18" r="0.95">
+      <stop offset="0" stop-color="#3A2E52"/>
+      <stop offset="0.55" stop-color="#221F3A"/>
+      <stop offset="1" stop-color="#17182E"/>
+    </radialGradient>
+    <linearGradient id="pl" x1="32" y1="0" x2="10" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E3CFAB"/>
+      <stop offset="0.3" stop-color="#F8EEDB"/>
+    </linearGradient>
+    <linearGradient id="pr" x1="32" y1="0" x2="54" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E3CFAB"/>
+      <stop offset="0.35" stop-color="#F8EEDB"/>
+    </linearGradient>
+  </defs>
+  <g transform="scale(2.8125)">
+    <rect width="64" height="64" fill="url(#bg)"/>
+    <g transform="translate(32 32) scale(0.9) translate(-32 -32)">
+      <path d="M32,34L9,30L10,49C18,47 26,48 32,52C38,48 46,47 54,49L55,30Z" fill="#59404B"/>
+      <path d="M10,48C18,46 26,47 32,51C38,47 46,46 54,48" fill="none" stroke="#D9BC83" stroke-width="1.1"/>
+      <path d="M32.4,49.5C33.2,53 31.6,55.5 32.6,59L34,57.2L35.6,59.4C35,55.5 36.2,52.6 35.2,49.5Z" fill="#D9A9C4"/>
+      <path d="M32,31C27,27 19,25 11,27.5L12,46C19,44 26,45 32,49.5Z" fill="url(#pl)"/>
+      <path d="M32,31C37,27 45,25 53,27L52,45.5C45,44 38,45 32,49.5Z" fill="url(#pr)"/>
+      <path d="M32,31.5C30,24 36,21 35,15.5" fill="none" stroke="#B49AD8" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M36.5,4.9Q37.2,10.8 40.9,11.5Q37.2,12.2 36.5,18.1Q35.8,12.2 32.1,11.5Q35.8,10.8 36.5,4.9Z" fill="#F1E2BC"/>
+      <path d="M26,15.4Q26.3,17.7 28,18Q26.3,18.3 26,20.6Q25.7,18.3 24,18Q25.7,17.7 26,15.4Z" fill="#F1E2BC" opacity="0.85"/>
+      <circle cx="42" cy="20" r="0.9" fill="#F1E2BC"/>
+    </g>
+  </g>
+</svg>

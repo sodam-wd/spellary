@@ -1,0 +1,21 @@
+{
+  "name": "Spellary — 나만의 룬 비밀편지",
+  "short_name": "Spellary",
+  "description": "세상에 하나뿐인 언어, 너만의 작은 마법. 나만의 룬 문자를 만들고 비밀편지를 봉인하세요.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17182E",
+  "theme_color": "#17182E",
+  "categories": ["entertainment", "productivity", "education"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

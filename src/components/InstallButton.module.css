@@ -1,0 +1,85 @@
+.install {
+  position: fixed;
+  right: max(0.9rem, env(safe-area-inset-right));
+  bottom: max(0.9rem, env(safe-area-inset-bottom));
+  z-index: var(--z-overlay, 80);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.35rem 0.95rem 0.35rem 0.4rem;
+  border-radius: 14px 18px 13px 17px;
+  border: 1px solid var(--c-gold, #d9bc83);
+  background: linear-gradient(165deg, #3a2e4f, var(--c-plum, #302640) 60%, #271f36);
+  color: var(--c-parchment, #f8eedb);
+  font: inherit;
+  font-family: var(--f-title-ko, 'MaruBuri', serif);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-2, -3px 6px 14px rgb(9 9 22 / 0.4)), inset 0 0 0 2px rgb(23 24 46 / 0.6);
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.install:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--c-gold-light, #f1dfb2);
+}
+
+.install:focus-visible {
+  outline: 2px solid var(--c-focus, #d9bc83);
+  outline-offset: 3px;
+}
+
+.install:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.icon {
+  flex: none;
+  border-radius: 8px;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.steps {
+  margin: 0 0 0.75rem;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--c-text-muted, #c9bfd6);
+}
+
+/* Mobile: shrink to an icon button so it never hides content (name stays in .label for AT) */
+@media (max-width: 760px) {
+  .install {
+    padding: 0.4rem;
+    border-radius: 16px 13px 17px 14px;
+    width: 48px;
+    height: 48px;
+    justify-content: center;
+  }
+
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .install {
+    transition: none;
+  }
+}
