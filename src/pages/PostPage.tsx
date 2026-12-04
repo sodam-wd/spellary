@@ -132,6 +132,7 @@ export default function PostPage() {
     setMsg({ tone: 'info', text: mode === 'plain' ? '봉인하는 중…' : '비밀 봉인을 거는 중… (몇 초 걸릴 수 있어요)' });
     const r = await sealEngine.seal({
       tokens,
+      snapshot,
       bookId: book.id,
       bookVersion: snapshot.version,
       mode,

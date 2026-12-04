@@ -45,7 +45,7 @@ function parseAny(raw: string): Result<Letter> {
     }
     return shareEngine.parseLinkParam(param);
   }
-  return { ok: false, error: { code: 'INVALID_FILE', message: '편지 링크, 복사 코드(SPL1.…) 또는 .spellletter 내용을 붙여 넣어 주세요.' } };
+  return { ok: false, error: { code: 'INVALID_FILE', message: '편지 링크, 복사 코드(SPL…) 또는 .spellletter 내용을 붙여 넣어 주세요.' } };
 }
 
 export default function DecodePage() {
@@ -116,7 +116,7 @@ export default function DecodePage() {
               <label htmlFor={`${ids}-paste`} className={ui.label}>
                 복사 코드 또는 링크 붙여넣기
               </label>
-              <textarea id={`${ids}-paste`} className={ui.textarea} rows={3} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="SPL1.… 또는 https://…#/decode?letter=…" spellCheck={false} />
+              <textarea id={`${ids}-paste`} className={ui.textarea} rows={3} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="SPL2.… 또는 https://…#/decode?letter=…" spellCheck={false} />
             </div>
             <button type="button" className={ui.btn} onClick={() => load(parseAny(paste))} disabled={!paste.trim()}>
               편지 올려놓기
@@ -143,8 +143,10 @@ function Chamber({ letter, onReset }: { letter: Letter; onReset: () => void }) {
   const [shakeKey, setShakeKey] = useState(0);
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [text, setText] = useState<string | null>(null);
-  const [view, setView] = useState<'auto' | 'manual'>('auto');
-  const [phase, setPhase] = useState<'runes' | 'text'>('runes');
+  /** D77: nothing is decoded until the reader picks a method. */
+  const [view, setView] = useState<'choose' | 'auto' | 'manual'>('choose');
+  /** auto view: runes → transforming (motion) → text. Once text, stays revealed. */
+  const [phase, setPhase] = useState<'runes' | 'transforming' | 'text'>('runes');
   const [importMsg, setImportMsg] = useState<Msg>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -194,7 +196,7 @@ function Chamber({ letter, onReset }: { letter: Letter; onReset: () => void }) {
     if (bookState.kind !== 'local' && bookState.kind !== 'attached') return;
     setBusy(true);
     setError(null);
-    const r = await sealEngine.open(letter, letter.mode === 'plain' ? undefined : secret);
+    const r = await sealEngine.open(letter, bookState.snapshot, letter.mode === 'plain' ? undefined : secret);
     setBusy(false);
     setSecret('');
     if (!r.ok) {
@@ -216,19 +218,41 @@ function Chamber({ letter, onReset }: { letter: Letter; onReset: () => void }) {
     }
     setTokens(r.value);
     setText(d.value);
-    setPhase(reduce ? 'text' : 'runes');
+    setView('choose');
+    setPhase('runes');
   };
 
-  // runes → letters transformation (auto view)
+  /** Starts auto decoding: rune → letter motion, or an instant switch with reduced motion. */
+  const chooseAuto = () => {
+    setView('auto');
+    setPhase((p) => (p === 'text' ? 'text' : reduce ? 'text' : 'transforming'));
+  };
+  const chooseManual = () => setView('manual');
+
+  // runes → letters transformation (auto view); no timer until the reader chooses auto
   useEffect(() => {
-    if (!tokens || view !== 'auto' || phase === 'text') return;
-    const t = window.setTimeout(() => setPhase('text'), reduce ? 0 : 1600);
+    if (view !== 'auto' || phase !== 'transforming') return;
+    const t = window.setTimeout(() => setPhase('text'), reduce ? 0 : 1500);
     return () => window.clearTimeout(t);
-  }, [tokens, view, phase, reduce]);
+  }, [view, phase, reduce]);
+
+  /** Focus the result and bring its top into view, so the choice buttons sit clear of the fixed install button. */
+  const focusResult = () => {
+    const el = resultRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView?.({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  };
 
   useEffect(() => {
-    if (tokens) resultRef.current?.focus();
-  }, [tokens]);
+    if (tokens) focusResult();
+  }, [tokens]); // focusResult only reads refs
+
+  // the choice buttons unmount once a method is picked: keep focus inside the result
+  const chosen = view !== 'choose';
+  useEffect(() => {
+    if (chosen) focusResult();
+  }, [chosen]);
 
   const unlocked = tokens !== null && text !== null;
   const snapshot = bookState.kind === 'local' || bookState.kind === 'attached' ? bookState.snapshot : null;
@@ -332,33 +356,66 @@ function Chamber({ letter, onReset }: { letter: Letter; onReset: () => void }) {
             </button>
           </section>
         )}
-      {unlocked && snapshot && (
+        {unlocked && snapshot && (
           <div className={styles.result} ref={resultRef} tabIndex={-1} aria-labelledby={`${ids}-res`}>
             <div className={styles.resultHead}>
               <h2 id={`${ids}-res`} className={styles.h2}>
                 봉인이 풀렸어요
               </h2>
-              <div className={styles.viewSwitch} role="group" aria-label="해독 방법">
-                <button type="button" className={`${ui.btn} ${ui.small} ${view === 'auto' ? ui.primary : ''}`} aria-pressed={view === 'auto'} onClick={() => setView('auto')}>
-                  자동 해독
-                </button>
-                <button type="button" className={`${ui.btn} ${ui.small} ${view === 'manual' ? ui.primary : ''}`} aria-pressed={view === 'manual'} onClick={() => setView('manual')}>
-                  직접 해독
-                </button>
-              </div>
+              {view !== 'choose' && (
+                <div className={styles.viewSwitch} role="group" aria-label="해독 방법 바꾸기">
+                  <button type="button" className={`${ui.btn} ${ui.small} ${view === 'auto' ? ui.primary : ''}`} aria-pressed={view === 'auto'} onClick={chooseAuto}>
+                    자동 해독
+                  </button>
+                  <button type="button" className={`${ui.btn} ${ui.small} ${view === 'manual' ? ui.primary : ''}`} aria-pressed={view === 'manual'} onClick={chooseManual}>
+                    직접 해독
+                  </button>
+                </div>
+              )}
             </div>
 
-            {view === 'auto' ? (
+            {view === 'choose' && (
+              <div className={styles.choose}>
+                <div className={styles.letterSheet}>
+                  <TokenRunes tokens={tokens} label="룬으로 적힌 편지" />
+                </div>
+                <p className={ui.hint} id={`${ids}-choose`}>
+                  편지가 아직 룬으로 적혀 있어요. 어떻게 읽을지 골라 주세요.
+                </p>
+                <div className={styles.chooseActions} role="group" aria-labelledby={`${ids}-choose`}>
+                  <button type="button" className={`${ui.btn} ${ui.primary} ${styles.chooseBtn}`} onClick={chooseAuto} aria-describedby={`${ids}-ca`}>
+                    자동 해독하기
+                    <span id={`${ids}-ca`} className={styles.chooseSub} aria-hidden="true">
+                      룬이 글자로 바뀌어요
+                    </span>
+                  </button>
+                  <button type="button" className={`${ui.btn} ${styles.chooseBtn}`} onClick={chooseManual} aria-describedby={`${ids}-cm`}>
+                    직접 해독하기
+                    <span id={`${ids}-cm`} className={styles.chooseSub} aria-hidden="true">
+                      마법서와 대조해 풀어요
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {view === 'auto' && (
               <div className={styles.letterSheet}>
-                {phase === 'runes' ? (
+                {phase !== 'text' ? (
                   <div key="runes">
-                    <TokenRunes tokens={tokens} label="룬으로 적힌 편지" />
+                    <motion.div
+                      initial={false}
+                      animate={phase === 'transforming' && !reduce ? { opacity: [1, 1, 0.1], filter: ['blur(0px)', 'blur(0px)', 'blur(4px)'], y: [0, -2, -6] } : { opacity: 1 }}
+                      transition={{ duration: 1.5, times: [0, 0.35, 1], ease: 'easeIn' }}
+                    >
+                      <TokenRunes tokens={tokens} label="룬으로 적힌 편지" />
+                    </motion.div>
                     <p className={styles.transforming} role="status">
                       룬이 글자로 바뀌는 중…
                     </p>
                   </div>
                 ) : (
-                  <motion.div key="text" initial={reduce ? false : { opacity: 0, filter: 'blur(3px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={{ duration: 0.8 }}>
+                  <motion.div key="text" initial={reduce ? false : { opacity: 0, filter: 'blur(3px)', y: 4 }} animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }} transition={{ duration: 0.8 }}>
                     <p className={styles.letterText}>{text}</p>
                   </motion.div>
                 )}
@@ -366,16 +423,15 @@ function Chamber({ letter, onReset }: { letter: Letter; onReset: () => void }) {
                   {phase === 'text' ? '편지가 모두 해독되었어요.' : ''}
                 </p>
               </div>
-            ) : (
-              <ManualDecode tokens={tokens} snapshot={snapshot} text={text} onAuto={() => { setView('auto'); setPhase('text'); }} />
             )}
+
+            {view === 'manual' && <ManualDecode tokens={tokens} snapshot={snapshot} text={text} onAuto={chooseAuto} />}
             <button type="button" className={`${ui.btn} ${ui.quiet}`} onClick={onReset}>
               다른 편지 열기
             </button>
           </div>
         )}
       </div>
-
     </div>
   );
 }
@@ -444,7 +500,9 @@ function ManualDecode({ tokens, snapshot, text, onAuto }: { tokens: Token[]; sna
               const tried = v.trim().length > 0;
               return (
                 <li key={sig} className={`${styles.guessItem} ${tried ? (isRight ? styles.right : styles.wrong) : ''}`}>
-                  <GlyphView glyph={g} size={30} />
+                  <span className={styles.guessGlyph}>
+                    <GlyphView glyph={g} size={30} />
+                  </span>
                   <label htmlFor={`${ids}-${i}`} className={ui.srOnly}>
                     {i + 1}번째 룬의 글자
                   </label>
@@ -454,10 +512,14 @@ function ManualDecode({ tokens, snapshot, text, onAuto }: { tokens: Token[]; sna
                     value={v}
                     maxLength={2}
                     autoComplete="off"
+                    autoCapitalize="characters"
                     spellCheck={false}
+                    aria-describedby={`${ids}-${i}-m`}
                     onChange={(e) => setGuess((cur) => ({ ...cur, [sig]: e.target.value }))}
                   />
-                  <span className={styles.mark}>{tried ? (isRight ? '맞음' : '다시') : ''}</span>
+                  <span id={`${ids}-${i}-m`} className={styles.mark}>
+                    {tried ? (isRight ? '맞음' : '다시') : ''}
+                  </span>
                 </li>
               );
             })}
