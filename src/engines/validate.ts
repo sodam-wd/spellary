@@ -7,6 +7,7 @@ import {
   COVER_COLORS,
   COVER_EMBLEMS,
   COVER_METALS,
+  LETTER_SCHEMA_VERSION,
   LIMITS,
   SCHEMA_VERSION,
   type AttachedBook,
@@ -14,6 +15,7 @@ import {
   type EncryptedPayload,
   type Glyph,
   type Letter,
+  type LetterSchemaVersion,
   type Mapping,
   type SealMode,
   type Snapshot,
@@ -33,6 +35,10 @@ export const MAX_SNAPSHOTS = 1000;
 export const MAX_TOKENS = LIMITS.messageUnits;
 export const MIN_ITERATIONS = 1000;
 export const MAX_ITERATIONS = 2_000_000;
+/** Letter schema versions this build can read (D78: v1 read-only, v2 written). */
+export const LETTER_VERSIONS: readonly LetterSchemaVersion[] = [1, LETTER_SCHEMA_VERSION];
+/** Upper bound for a packed token string (10000 tokens of the longest shape plus fingerprint). */
+export const MAX_PACKED_CHARS = LIMITS.messageUnits * 9 + 2;
 /** Max ciphertext length in base64url chars (bounded by file size anyway). */
 const MAX_CT_CHARS = Math.ceil((LIMITS.fileBytes * 4) / 3);
 
@@ -221,18 +227,19 @@ export function validateLetter(v: unknown): V<Letter> {
   )
     return bad('letter fields');
   if (v.format !== 'spellletter') return bad('format');
-  if (v.schemaVersion !== SCHEMA_VERSION) return bad('schemaVersion');
+  if (!(LETTER_VERSIONS as readonly unknown[]).includes(v.schemaVersion)) return bad('schemaVersion');
+  const schemaVersion = v.schemaVersion as LetterSchemaVersion;
   if (typeof v.bookId !== 'string' || !ID_RE.test(v.bookId)) return bad('bookId');
   if (!isInt(v.bookVersion, 1, MAX_VERSION)) return bad('bookVersion');
   if (!(SEAL_MODES as readonly unknown[]).includes(v.mode)) return bad('mode');
   const mode = v.mode as SealMode;
   const letter: Letter = {
     format: 'spellletter',
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion,
     bookId: v.bookId,
     bookVersion: v.bookVersion,
     mode,
-    payload: { tokens: [] },
+    payload: { packed: '' },
   };
   if (mode === 'riddle') {
     const q = validateQuestion(v.question);
@@ -248,11 +255,17 @@ export function validateLetter(v: unknown): V<Letter> {
       return bad('attachedBook does not match letter');
     letter.attachedBook = a.value;
   }
-  if (mode === 'plain') {
+  if (mode === 'plain' && schemaVersion === 1) {
     if (!hasOnlyKeys(v.payload, ['tokens'])) return bad('plain payload');
     const t = validateTokens(v.payload.tokens);
     if (!t.ok) return t;
     letter.payload = { tokens: t.value };
+  } else if (mode === 'plain') {
+    // Structure is checked against the snapshot when the letter is opened (cipher.unpackTokens).
+    if (!hasOnlyKeys(v.payload, ['packed'])) return bad('plain payload');
+    const p = v.payload.packed;
+    if (typeof p !== 'string' || p.length < 3 || p.length > MAX_PACKED_CHARS) return bad('packed');
+    letter.payload = { packed: p };
   } else {
     const p = validateEncryptedPayload(v.payload);
     if (!p.ok) return p;

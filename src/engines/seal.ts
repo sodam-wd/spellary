@@ -5,19 +5,22 @@
 
 import { deflateSync } from 'fflate';
 import {
+  LETTER_SCHEMA_VERSION,
   LIMITS,
-  SCHEMA_VERSION,
   err,
   ok,
   type AttachedBook,
   type EncryptedPayload,
   type Letter,
+  type LetterSchemaVersion,
   type Result,
   type SealEngineAPI,
   type SealInput,
   type SealMode,
+  type Snapshot,
   type Token,
 } from '../domain/types';
+import { packTokens, unpackTokens } from './cipher';
 import { boundedInflate } from './share';
 import { base64UrlToBytes, bytesToBase64Url, canonicalJson, utf8Decode, utf8Encode } from './util';
 import {
@@ -47,6 +50,11 @@ function subtle(): SubtleCrypto | null {
   const c = globalThis.crypto;
   return c && c.subtle && typeof c.getRandomValues === 'function' ? c.subtle : null;
 }
+const versionMissing = <T>(detail: string) =>
+  err<T>('BOOK_VERSION_NOT_FOUND', '편지에 맞는 마법서 버전을 찾을 수 없어요.', detail);
+const snapshotMatches = (s: Snapshot | undefined, bookId: string, version: number) =>
+  !!s && typeof s === 'object' && s.bookId === bookId && s.version === version && !!s.mapping && typeof s.mapping === 'object';
+
 const noCrypto = <T>() =>
   err<T>('CRYPTO_UNAVAILABLE', '이 브라우저에서는 봉인 마법을 쓸 수 없어요. HTTPS 주소의 최신 브라우저에서 열어 주세요.', 'crypto.subtle missing');
 
@@ -55,6 +63,8 @@ const noCrypto = <T>() =>
  * Any change to these fields makes decryption fail.
  */
 export function buildAad(h: {
+  /** Letter schema version; v1 letters were sealed with 1. Defaults to the current version. */
+  schemaVersion?: LetterSchemaVersion;
   mode: SealMode;
   bookId: string;
   bookVersion: number;
@@ -64,7 +74,7 @@ export function buildAad(h: {
   return utf8Encode(
     JSON.stringify([
       'spellary-seal',
-      SCHEMA_VERSION,
+      h.schemaVersion ?? LETTER_SCHEMA_VERSION,
       h.mode,
       h.bookId,
       h.bookVersion,
@@ -102,10 +112,13 @@ export function createSealEngine(options: SealOptions = {}): SealEngineAPI {
         return err('BOOK_VERSION_NOT_FOUND', '마법서 버전을 확인해 주세요.', 'invalid book reference');
       const tokens = validateTokens(input.tokens);
       if (!tokens.ok) return err('EMPTY_MESSAGE', '봉인할 편지 내용이 없어요.', tokens.reason);
+      if (!snapshotMatches(input.snapshot, input.bookId, input.bookVersion)) return versionMissing('seal snapshot mismatch');
+      const packed = packTokens(tokens.value, input.snapshot);
+      if (!packed.ok) return packed;
 
       const header: Omit<Letter, 'payload'> = {
         format: 'spellletter',
-        schemaVersion: SCHEMA_VERSION,
+        schemaVersion: LETTER_SCHEMA_VERSION,
         bookId: input.bookId,
         bookVersion: input.bookVersion,
         mode,
@@ -122,7 +135,7 @@ export function createSealEngine(options: SealOptions = {}): SealEngineAPI {
         header.attachedBook = a.value;
       }
 
-      if (mode === 'plain') return ok({ ...header, payload: { tokens: tokens.value } });
+      if (mode === 'plain') return ok({ ...header, payload: { packed: packed.value } });
 
       const secret = secretFor(mode, input.secret);
       if (!secret)
@@ -136,8 +149,8 @@ export function createSealEngine(options: SealOptions = {}): SealEngineAPI {
       const ct = await s.encrypt(
         { name: 'AES-GCM', iv: iv as BufferSource, tagLength: TAG_BITS, additionalData: buildAad(header) as BufferSource },
         key,
-        // v1 body: raw DEFLATE of the UTF-8 token JSON, then encrypted (ciphertext does not compress).
-        deflateSync(utf8Encode(JSON.stringify(tokens.value)), { level: 9 }) as BufferSource,
+        // v2 body: raw DEFLATE of the UTF-8 packed string, then encrypted (ciphertext does not compress).
+        deflateSync(utf8Encode(packed.value), { level: 9 }) as BufferSource,
       );
       const payload: EncryptedPayload = {
         alg: 'AES-256-GCM',
@@ -153,13 +166,17 @@ export function createSealEngine(options: SealOptions = {}): SealEngineAPI {
     }
   }
 
-  async function open(letter: Letter, secret?: string): Promise<Result<Token[]>> {
+  async function open(letter: Letter, snapshot: Snapshot, secret?: string): Promise<Result<Token[]>> {
     const v = validateLetter(letter);
     if (!v.ok) return err('INVALID_FILE', '편지 데이터가 올바르지 않아요.', v.reason);
     const l = v.value;
+    const v2 = l.schemaVersion === 2;
+    // v1 letters carry full tokens and do not need the snapshot.
+    if (v2 && !snapshotMatches(snapshot, l.bookId, l.bookVersion)) return versionMissing('open snapshot mismatch');
     if (l.mode === 'plain') {
-      if (!('tokens' in l.payload)) return err('INVALID_FILE', '편지 데이터가 올바르지 않아요.', 'plain payload');
-      return ok(l.payload.tokens);
+      if ('tokens' in l.payload) return ok(l.payload.tokens);
+      if ('packed' in l.payload) return unpackTokens(l.payload.packed, snapshot);
+      return err('INVALID_FILE', '편지 데이터가 올바르지 않아요.', 'plain payload');
     }
     const s = secretFor(l.mode, secret);
     if (!s) return err('SECRET_REQUIRED', l.mode === 'riddle' ? '수수께끼의 답을 적어 주세요.' : '비밀 주문을 적어 주세요.');
@@ -180,8 +197,16 @@ export function createSealEngine(options: SealOptions = {}): SealEngineAPI {
       const inflated = boundedInflate(new Uint8Array(plain), LIMITS.inflatedBytes);
       if (!inflated.ok) return err('OPEN_FAILED', OPEN_FAILED_MSG, `body ${inflated.error.code}`);
       const text = utf8Decode(inflated.value);
-      const tokens = text === null ? null : validateTokens(JSON.parse(text));
-      if (!tokens || !tokens.ok) return err('OPEN_FAILED', OPEN_FAILED_MSG, 'decrypted body invalid');
+      if (text === null) return err('OPEN_FAILED', OPEN_FAILED_MSG, 'decrypted body utf8');
+      if (v2) {
+        const t = unpackTokens(text, snapshot);
+        if (t.ok) return t;
+        // Authenticated body that does not match the local glyph table: a book-version problem, not the secret.
+        if (t.error.code === 'INVALID_GLYPH' || t.error.code === 'DUPLICATE_GLYPH') return t;
+        return err('OPEN_FAILED', OPEN_FAILED_MSG, 'decrypted body invalid');
+      }
+      const tokens = validateTokens(JSON.parse(text));
+      if (!tokens.ok) return err('OPEN_FAILED', OPEN_FAILED_MSG, 'decrypted body invalid');
       return ok(tokens.value);
     } catch {
       // Wrong secret and tampering are indistinguishable on purpose.

@@ -10,6 +10,13 @@
 /* ------------------------------------------------------------------ */
 
 export const SCHEMA_VERSION = 1 as const;
+/**
+ * Letter wire format (D78). v2 packs tokens as references into the book
+ * snapshot's glyph table (sorted by canonical signature, never by CharId),
+ * so links stay short. v1 letters must still be readable.
+ */
+export const LETTER_SCHEMA_VERSION = 2 as const;
+export type LetterSchemaVersion = 1 | 2;
 
 /** Initial safety limits (TECH_SPEC proposals). */
 export const LIMITS = {
@@ -239,7 +246,8 @@ export interface AttachedBook {
 
 export interface Letter {
   format: 'spellletter';
-  schemaVersion: typeof SCHEMA_VERSION;
+  /** New letters are always LETTER_SCHEMA_VERSION (2). */
+  schemaVersion: LetterSchemaVersion;
   bookId: string;
   bookVersion: number;
   mode: SealMode;
@@ -247,8 +255,12 @@ export interface Letter {
   question?: string;
   /** Optional attached public dictionary (P1). */
   attachedBook?: AttachedBook;
-  /** plain: token array; spell/riddle: encrypted token array. */
-  payload: { tokens: Token[] } | EncryptedPayload;
+  /**
+   * v2 plain: { packed } (compact glyph-table references);
+   * v2 spell/riddle: encrypted packed string;
+   * v1 plain: { tokens }; v1 spell/riddle: encrypted token JSON (read-only support).
+   */
+  payload: { packed: string } | { tokens: Token[] } | EncryptedPayload;
 }
 
 /* ------------------------------------------------------------------ */
@@ -322,11 +334,16 @@ export interface RuneEngineAPI {
 export interface CipherEngineAPI {
   encode(text: string, snapshot: Snapshot): Result<EncodeOutput>;
   decode(tokens: Token[], snapshot: Snapshot): Result<string>;
+  /** D78: compact transport form; glyphs become indices into the snapshot's signature-sorted glyph table. */
+  packTokens(tokens: Token[], snapshot: Snapshot): Result<string>;
+  unpackTokens(packed: string, snapshot: Snapshot): Result<Token[]>;
 }
 
 /** src/engines/seal.ts */
 export interface SealInput {
   tokens: Token[];
+  /** Snapshot the tokens were encoded with (needed to pack, D78). */
+  snapshot: Snapshot;
   bookId: string;
   bookVersion: number;
   mode: SealMode;
@@ -337,7 +354,8 @@ export interface SealInput {
 }
 export interface SealEngineAPI {
   seal(input: SealInput): Promise<Result<Letter>>;
-  open(letter: Letter, secret?: string): Promise<Result<Token[]>>;
+  /** The snapshot for letter.bookId/bookVersion (or the attached one) is required to unpack v2. */
+  open(letter: Letter, snapshot: Snapshot, secret?: string): Promise<Result<Token[]>>;
   /** Riddle answers: exact match after trimming outer whitespace (UI explains). */
   normalizeAnswer(answer: string): string;
 }
